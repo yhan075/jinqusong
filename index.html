@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>金曲記憶王</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff7ec,#160609);--stage:light-dark(#8c1226,#5c0a18);--ink:light-dark(#2a0c12,#f8ead8);--mut:light-dark(#7a5a5f,#c9a9a0);--gold:#f2c14e;--teal:light-dark(#0f7c78,#3cc2bb);--card:light-dark(#fff,#24100f);--line:light-dark(#ecd6c4,#4a2420)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;font-size:16px}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:8px 14px;font-weight:700}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.35;cursor:not-allowed}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{background:var(--stage);color:#fff3dc;padding:18px 16px 14px}
+header .in{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+h1{margin:0;font:900 clamp(30px,6vw,48px)/1.05 "Noto Sans TC";color:var(--gold)}
+header p{margin:4px 0 0;color:#f3d6c2;font-size:14px}
+.tabs{display:flex;gap:8px}
+.tabs button{background:#ffffff1f;color:#fff3dc}
+.tabs button.on{background:var(--gold);color:#3a0a12}
+main{max-width:1240px;margin:auto;padding:16px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}.ladder{order:-1}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.cat{background:var(--stage);color:#fff3dc;text-align:start;padding:14px;min-height:72px;font-size:17px}
+.cat.done{background:var(--line);color:var(--mut);text-decoration:line-through}
+.cat.final{background:var(--gold);color:#3a0a12;grid-column:1/-1}
+.songs{display:grid;gap:10px}
+.song{background:var(--bg);color:var(--ink);border:2px solid var(--line);text-align:start;padding:12px 14px}
+.song b{display:block;font-size:19px}.song span{color:var(--mut);font-size:14px}
+.stage{background:var(--stage);color:#fff3dc;border-radius:16px;padding:22px 16px;text-align:center}
+.stage .lead{font-size:18px;color:#f3d6c2;margin:10px 0 14px}
+.stars{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:8px 0}
+.stars i{font-style:normal;width:42px;height:48px;display:grid;place-items:center;background:#ffffff1a;border-radius:8px;font-size:24px;font-weight:900;color:var(--gold)}
+.stars i.o{background:var(--gold);color:#3a0a12}
+.stars i.sp{background:none;width:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.ok{background:var(--teal);color:#fff}.bad{background:#e2483d;color:#fff}.plain{background:#ffffff26;color:#fff3dc}
+.life{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.life button{background:var(--bg);color:var(--ink);border:2px solid var(--gold)}
+h2{font-size:22px;margin:0 0 12px}
+.note{color:var(--mut);font-size:14px;margin:8px 0 0}
+.ladder ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column-reverse;gap:4px}
+.ladder li{display:flex;justify-content:space-between;padding:6px 10px;border-radius:8px;font-weight:700}
+.ladder li.now{background:var(--gold);color:#3a0a12}
+.ladder li.got{color:var(--teal)}
+.ladder li.top{font-size:18px}
+.big{font:900 clamp(32px,7vw,52px)/1.05 "Noto Sans TC";color:var(--gold);margin:8px 0}
+#vidbox{display:none;background:var(--stage);color:#fff3dc;border-radius:16px;padding:14px;margin-bottom:12px;text-align:center}
+#vidwrap{max-width:560px;margin:0 auto;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}
+#vidwrap iframe,#ytp{width:100%;height:100%;border:0;display:block}
+#vstat{font-size:14px;color:#f3d6c2;margin-top:8px;min-height:22px}
+.yt{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:10px;background:#ffffff26;color:#fff3dc;font-weight:700;text-decoration:none}
+#edit{display:none}
+#ebox{display:none;position:sticky;top:0;z-index:5;background:var(--stage);color:#fff3dc;border-radius:16px;padding:12px;margin-bottom:12px;text-align:center}
+#epw{max-width:480px;margin:0 auto;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}
+#epw iframe,#ep{width:100%;height:100%;border:0;display:block}
+#elab{font-weight:700;margin-top:6px}
+.pick{background:var(--gold);color:#3a0a12;width:100%}
+.ec{margin-bottom:14px}
+.ec>input{font-weight:900;font-size:18px;width:100%;margin-bottom:8px}
+.es{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:10px 0;border-top:1px dashed var(--line)}
+.full{grid-column:1/-1}
+input,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+textarea{min-height:44px;resize:vertical}
+label{font-size:13px;color:var(--mut)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.bar button{background:var(--stage);color:#fff3dc}
+</style>
+</head>
+<body>
+<header><div class="in">
+<div><h1>金曲記憶王</h1><p>十個類別、十首歌，一字不差唱對就拿三十萬</p></div>
+<div class="tabs"><button id="tPlay" class="on">開始遊戲</button><button id="tEdit">編輯題庫</button></div>
+</div></header>
+
+<main id="play">
+<div class="grid">
+<div>
+<div id="vidbox">
+<div id="vidwrap"><div id="ytp"></div></div>
+<div class="row" style="margin-top:10px">
+<button class="ok" id="vPlay">▶ 播到停點</button>
+<button class="plain" id="vPause">⏸ 暫停</button>
+<button class="plain" id="vGo">▶ 繼續播完</button>
+</div>
+<div id="vstat"></div>
+</div>
+<div id="pane"></div>
+</div>
+<aside class="panel ladder"><h2>獎金</h2><ol id="lad"></ol><p class="note">求救三種，各限用一次</p></aside>
+</div>
+</main>
+
+<main id="edit">
+<div class="panel">
+<h2>編輯題庫</h2>
+<p class="note" style="margin:0 0 12px">每首歌要填：YouTube 連結、開始和停止的時間（按「▶ 載入影片抓時間」，邊聽邊按按鈕就會自動填好），還有「提示句」和「答案」。按「播到停點」時，影片會從開始時間播起，播到停止時間自動暫停，停在要接唱的地方。歌詞請從 KKBOX 或魔鏡歌詞網貼上。內容只存在這台裝置的瀏覽器，記得用「匯出題庫」備份。</p>
+<div class="bar"><button id="bExp">匯出題庫</button><button id="bImp">匯入題庫</button><button id="bReset">還原預設歌單</button></div>
+<textarea id="io" placeholder="匯出的內容會出現在這裡；要匯入就把內容貼進來再按「匯入題庫」。之前 Claude 網頁版匯出的題庫也可以貼進來。" style="display:none;min-height:120px;margin-bottom:14px"></textarea>
+<div id="ebox"><div id="epw"><div id="ep"></div></div><div id="elab"></div><div class="row" style="margin-top:8px"><button class="plain" id="eBack">⏪ 倒退 3 秒</button><button class="ok" id="eSt">設成開始時間</button><button class="bad" id="eEn">設成停止時間</button><button class="plain" id="eClose">收起</button></div><div id="estat" style="font-size:14px;color:#f3d6c2;margin-top:6px"></div></div>
+<div id="eds"></div>
+</div>
+</main>
+
+<script>
+{
+const LAD=[1000,3000,5000,10000,20000,40000,60000,100000,150000,300000];
+const S=(t,a,lead='',ans='',yt='')=>({t,a,lead,ans,yt,st:'',en:''});
+const DEF=[
+{n:'九〇年代歌曲',s:[S('過火','張信哲','怎麼忍心怪你 犯了錯','是我給你自由 過了火','https://www.youtube.com/watch?v=SrD36rogSjc'),S('挪威的森林','伍佰','或許我 不該問','讓妳平靜的心再起漣漪','https://www.youtube.com/watch?v=gPpZJlE0Ca8'),S('普通朋友','陶喆','我感激妳對我這樣的坦白','但我給妳的愛暫時收不回來','https://www.youtube.com/watch?v=3L3Me4JXVqE')]},
+{n:'要去什麼地方',s:[S('魔鬼中的天使','田馥甄','是讓我笑到最後一秒為止','才發現自己胸口插了一把刀子','https://www.youtube.com/watch?v=na_xv5iFt2Y'),S('諷刺的情書','田馥甄','被熄滅了 冷卻了','是否我還不夠虔誠','https://www.youtube.com/watch?v=o2zUZmUmwUg'),S('無人知曉','田馥甄','好狡猾 好僥倖 好浪費 誰道歉 都虛偽','我們都 是壞人 沒籌碼 卻想賭贏一切','https://www.youtube.com/watch?v=RtH0BAbUalk')]},
+{n:'分手後的祝福',s:[S('還是要幸福','田馥甄','所有錯誤從我這裡落幕 別跟著我 銘心 刻骨（最後一次）','你如果很幸福 半夜的簡訊我就無需回覆','https://www.youtube.com/watch?v=1CcQDuuhdXA'),S('你們要快樂','李聖傑','你們要快樂 要緊緊牽手','你們不幸福 我會難過','https://www.youtube.com/watch?v=mrWDNfEQxB8'),S('好朋友的祝福','A-Lin','好想鼓起勇氣 陪你聊聊美滿的人生','你的快樂 我憑什麼感覺殘忍','https://www.youtube.com/watch?v=LbDizRI5wrA')]},
+{n:'唱歌學四季',s:[S('楓','周杰倫','想 喚醒被遺棄的愛情 雪花已鋪滿了地','深怕窗外楓葉已結成冰','https://www.youtube.com/watch?v=qzwsQTY-99o'),S('春泥','庾澄慶','遺忘過去 繁花燦爛在天際 等待已有了結局','我會提起勇氣 好好地呵護你','https://www.youtube.com/watch?v=xAh377i2Rmg'),S('當冬夜漸暖','孫燕姿','當冬夜漸暖 當青春也都煙消雲散','當美麗的故事都有遺憾','https://www.youtube.com/watch?v=y_bT7AcxJUQ')]},
+{n:'音樂祭現場',s:[S('都是浪漫害的','麋先生','都怪我愛上溫柔 卻討厭太溫柔（最後一次）','才讓我這個歌手 讓你能聽得懂','https://www.youtube.com/watch?v=Gb4Es-8DqMM'),S('重感情的廢物','Trash','想回到那一天 是多麽不顧一切','那樣的我們離這世界好遠','https://www.youtube.com/watch?v=jM3HXNusWA0'),S('無與倫比的美麗','蘇打綠','天上風箏在天上飛 地上人兒在地上追（第二遍）','我若擔心我不能飛 我有你的草原','https://www.youtube.com/watch?v=NA4otP-v6iI')]},
+{n:'夜車上的思念',s:[S('送予你的歌','蕭煌奇','共天向望無災無厄平安無驚惶（最後一次）','挔幾軀你的衫 三兩手就晾佇簾簷跤','https://www.youtube.com/watch?v=uwBpXyWGDh4'),S('長途夜車','滅火器','港邊的路 陣陣海風 吹入 我的夢中','是當初 離開彼个下晡','https://www.youtube.com/watch?v=c9PEYJdwdwI'),S('失眠的人','曾沛慈','失眠的人 欲按怎作夢（最後一次）','啥人了解 失去的輕重','https://www.youtube.com/watch?v=FEd7LnSUwU8')]},
+{n:'換個人唱唱看',s:[S('燕尾蝶','麋先生（原唱 梁靜茹）','你是火 你是風 你是天使的誘惑','讓我作 燕尾蝶 擁抱最後的美夢','https://www.youtube.com/watch?v=lD-32WZpmJU'),S('後來的我們','A-Lin（原唱 五月天）','只期待 後來的你 能快樂 那就是 後來的我 最想的（第二次）','後來的我們 我期待著','https://www.youtube.com/watch?v=Vecx3H1oZus'),S('輸了你贏了世界又如何','林俊傑（原唱 優客李林）','輸了你 贏了世界又如何 你曾渴望的夢','我想我永遠不會懂我','https://www.youtube.com/watch?v=NiHF-cwto_A')]},
+{n:'中國風',s:[S('髮如雪','周杰倫','邀明月 讓回憶皎潔 愛在月光下完美 妳髮如雪','紛飛了眼淚 我等待蒼老了誰','https://www.youtube.com/watch?v=aaM7qG2ycjk'),S('花田錯','王力宏','飛 看大雪紛飛','卻再也找不回 被白雪覆蓋那些青翠','https://www.youtube.com/watch?v=UvXQn9oIRAM'),S('曹操','林俊傑','曹操不囉唆 一心要拿荊州','用陰謀 陽謀 明說 暗奪的摸','https://www.youtube.com/watch?v=3J_bkgexrE8')]},
+{n:'電影與戲劇主題曲',s:[S('不能說的秘密','周杰倫','妳說把愛漸漸 放下會走更遠（第二次）','或許命運的籤 只讓我們遇見','https://www.youtube.com/watch?v=uIWypArI73w'),S('花見','A-Lin','你習慣痛的知覺 卻不見傷早已變淺','終將學會 網開一面','https://www.youtube.com/watch?v=UW1rK6f_b3Q'),S('想見你想見你想見你','八三夭','想 Follow 每則 IG 不錯過 你的蹤跡','會不會 你也一樣 等待著那句 我願意','https://www.youtube.com/watch?v=4iRupuNet3Q')]},
+{n:'三十萬大驚喜',s:[S('連名帶姓','張惠妹','我且愛且走 其實在等你（最後一次）','是最後的默契 要是我們又錯過 就別再回頭','https://www.youtube.com/watch?v=qf09H2xFq2s'),S('說謊','林宥嘉','我沒有說謊 是愛情說謊','它帶妳來 騙我說 渴望的有可能有希望','https://www.youtube.com/watch?v=ftfJRzW0MPo'),S('愛著愛著就永遠','田馥甄','說不定永遠很容易','困難的只是誰願意 全心 全意','https://www.youtube.com/watch?v=fJWN7wtvaJ0')]}
+];
+const REPL={'你說你 是壞人 想安定也沒缺過消遣':1,'為何挽回要趕在冬天來之前':1,'不想接受就這樣的結束':1,'也毋知該對佗位去':1};
+const KEY='jqjy-yt-v1',$=i=>document.getElementById(i);
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fresh=()=>({cats:JSON.parse(JSON.stringify(DEF)),done:[],q:0,cur:null,pick:null,rev:[],used:{hint:0,swap:0,call:0},ban:null,over:null,total:0,tab:'play'});
+let st;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+
+/* ---------- YouTube ---------- */
+const vidId=u=>{u=String(u||'').trim();let m=u.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{11})/);return m?m[1]:(/^[A-Za-z0-9_-]{11}$/.test(u)?u:'')};
+const secs=v=>{v=String(v||'').trim();if(!v)return null;const p=v.split(':').map(Number);if(p.some(isNaN))return null;return p.reduce((a,b)=>a*60+b,0)};
+const linkT=u=>{const m=String(u||'').match(/[?&]t=(\d+)/);return m?+m[1]:0};
+const search=s=>'https://www.youtube.com/results?search_query='+encodeURIComponent(s.t+' '+String(s.a||'').replace(/（.*?）/g,''));
+let ep=null,epReady=false,epPending=null,epSong=null;
+function makeEp(){ep=new YT.Player('ep',{playerVars:{playsinline:1,rel:0},events:{onReady:()=>{epReady=true;if(epPending){const x=epPending;epPending=null;ep.loadVideoById({videoId:x.id,startSeconds:x.s})}}}})}
+function openEp(ci,si){const s=st.cats[ci].s[si],id=vidId(s.yt);if(!id){alertE('這首還沒填 YouTube 連結');return}epSong={ci,si};$('ebox').style.display='block';$('elab').textContent=s.t+'｜'+s.a;$('estat').textContent='播到提示句開始唱的地方按「設成開始時間」，播到答案要開始唱的地方按「設成停止時間」。';const start=secs(s.st)??0;if(epReady)ep.loadVideoById({videoId:id,startSeconds:start});else{epPending={id,s:start};loadApi();if(window.YT&&YT.Player&&!ep)makeEp()}}
+const alertE=t=>{$('ebox').style.display='block';$('estat').textContent=t};
+const fmt1=n=>Math.floor(n/60)+':'+(n%60).toFixed(1).padStart(4,'0');
+function setT(k){if(!epReady||!epSong)return;let n=ep.getCurrentTime();if(k==='en')n=Math.max(0,n-0.3);const v=fmt1(n);st.cats[epSong.ci].s[epSong.si][k]=v;const inp=document.querySelector(`[data-k="${k}"][data-c="${epSong.ci}"][data-s="${epSong.si}"]`);if(inp)inp.value=v;save();$('estat').textContent=(k==='st'?'開始時間':'停止時間')+'設成 '+v+(k==='en'?'（已自動提早 0.3 秒）':'')}
+let yp=null,ypReady=false,loadedId='',stopAt=null,tick=null,apiAsked=false;
+function loadApi(){if(apiAsked)return;apiAsked=true;const t=document.createElement('script');t.src='https://www.youtube.com/iframe_api';document.head.appendChild(t)}
+window.onYouTubeIframeAPIReady=()=>{if(epPending)makeEp();yp=new YT.Player('ytp',{playerVars:{playsinline:1,rel:0,modestbranding:1},events:{onReady:()=>{ypReady=true;syncVideo()},onError:e=>{vstat('這支影片不能在別的網站播放（錯誤 '+e.data+'）。換一支影片的連結，或按下方按鈕去 YouTube 播。')}}})};
+const vstat=t=>{$('vstat').innerHTML=t};
+function curSong(){return st.cur?st.cats[st.cur.c].s[st.cur.s]:null}
+function syncVideo(){
+  const s=curSong(),id=s?vidId(s.yt):'';
+  if(!s||!id){$('vidbox').style.display='none';stopTick();if(ypReady&&yp.pauseVideo)try{yp.pauseVideo()}catch(e){};return}
+  $('vidbox').style.display='block';loadApi();
+  if(!ypReady){vstat('影片載入中…');return}
+  if(loadedId!==id){loadedId=id;yp.cueVideoById({videoId:id,startSeconds:startOf(s)});}
+  const en=secs(s.en);vstat(en!=null?'會播到 '+fmt(en)+' 自動暫停':'這首沒設定停止時間，請自己按暫停');
+}
+const startOf=s=>{const v=secs(s.st);return v!=null?v:linkT(s.yt)};
+const fmt=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
+function stopTick(){if(tick){clearInterval(tick);tick=null}stopAt=null}
+function playToStop(){
+  const s=curSong();if(!s||!ypReady)return;
+  stopTick();const en=secs(s.en);
+  yp.seekTo(startOf(s),true);yp.playVideo();
+  if(en!=null){stopAt=en;tick=setInterval(()=>{try{if(yp.getCurrentTime()>=stopAt){yp.pauseVideo();stopTick();vstat('停在這裡，請挑戰者接唱！')}}catch(e){}},150)}
+}
+
+/* ---------- game ---------- */
+const isCh=c=>!/[\s，。、！？,.!?…~～「」『』()（）\-—]/.test(c);
+function render(){
+  save();
+  $('lad').innerHTML=LAD.map((v,i)=>`<li class="${i===st.q&&!st.over?'now':''} ${i<st.q?'got':''} ${i===9?'top':''}"><span>第 ${i+1} 題</span><span>${v.toLocaleString()}</span></li>`).join('');
+  const p=$('pane');
+  if(st.over){
+    const win=st.over==='win';
+    p.innerHTML=`<div class="stage"><div>${win?'十題全過！':'挑戰結束'}</div><div class="big">NT$ ${st.total.toLocaleString()}</div><div class="lead">${win?'恭喜成為金曲記憶王':'唱錯在第 '+(st.q+1)+' 題，拿走前一題獎金的一半'}</div><div class="row"><button class="plain" id="again">換下一位挑戰者</button></div></div>`;
+    $('again').onclick=()=>{const c=st.cats;st=fresh();st.cats=c;render()};syncVideo();return;
+  }
+  if(st.cur){
+    const c=st.cats[st.cur.c],s=c.s[st.cur.s],a=[...(s.ans||'')];
+    const stars=a.length?a.map((ch,i)=>!isCh(ch)?`<i class="sp">${esc(ch.trim())}</i>`:`<i class="${st.rev.includes(i)?'o':''}">${st.rev.includes(i)?esc(ch):'★'}</i>`).join(''):'<p class="note" style="color:#f3d6c2">這首還沒填答案，請主持人自己對歌詞判定</p>';
+    const noVid=!vidId(s.yt)?`<div class="row"><a class="yt" href="${esc(search(s))}" target="_blank" rel="noopener">▶ 去 YouTube 搜尋這首</a></div><p class="note" style="color:#f3d6c2">在「編輯題庫」貼上 YouTube 連結，影片就會在這裡播。</p>`:'';
+    p.innerHTML=`<div class="stage"><div>第 ${st.q+1} 題 · ${esc(c.n)} · 獎金 ${LAD[st.q].toLocaleString()}</div><div class="big" style="font-size:clamp(26px,5vw,40px)">${esc(s.t)}</div><div>${esc(s.a)}</div>${noVid}<div class="lead">${s.lead?'…'+esc(s.lead):'（唱到停下的地方）'}</div><div class="stars">${stars}</div><div class="row"><button class="ok" id="yes">唱對了</button><button class="bad" id="no">唱錯了</button><button class="plain" id="show">揭曉答案</button></div></div>
+    <div class="life"><button id="lh" ${st.used.hint||!a.length?'disabled':''}>一字提示</button><button id="ls" ${st.used.swap?'disabled':''}>換一首歌</button><button id="lc" ${st.used.call?'disabled':''}>${st.used.call?'已問過現場':'現場求救'}</button></div>`;
+    $('yes').onclick=()=>{st.total=LAD[st.q];st.done.push(st.cur.c);st.cur=null;st.rev=[];st.ban=null;if(st.q===9)st.over='win';else st.q++;render()};
+    $('no').onclick=()=>{st.total=st.q?Math.floor(LAD[st.q-1]/2):0;st.over='lose';render()};
+    $('show').onclick=()=>{st.rev=a.map((_,i)=>i);render()};
+    $('lh').onclick=()=>{const left=a.map((ch,i)=>i).filter(i=>isCh(a[i])&&!st.rev.includes(i));if(left.length){st.rev.push(left[Math.floor(Math.random()*left.length)]);st.used.hint=1;render()}};
+    $('ls').onclick=()=>{if(st.cur.c===9){const o=st.cats[9].s.map((_,i)=>i).filter(i=>i!==st.cur.s);st.used.swap=1;st.cur={c:9,s:o[Math.floor(Math.random()*o.length)]};st.rev=[];render();return}st.used.swap=1;st.ban=st.cur.s;st.pick=st.cur.c;st.cur=null;st.rev=[];render()};
+    $('lc').onclick=()=>{st.used.call=1;render()};
+    syncVideo();return;
+  }
+  if(st.pick!==null){
+    const c=st.cats[st.pick];
+    p.innerHTML=`<div class="panel"><h2>${esc(c.n)}：選一首</h2><div class="songs">${c.s.map((s,i)=>`<button class="song" data-s="${i}" ${st.ban===i?'disabled':''}><b>${esc(s.t)}</b><span>${esc(s.a)}${s.ans?'':' · 尚未填答案'}</span></button>`).join('')}</div><p class="note">選定就不能反悔</p>${st.ban===null?'<div class="row" style="justify-content:start"><button class="song" id="back" style="min-height:44px">回到類別</button></div>':''}</div>`;
+    p.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{st.cur={c:st.pick,s:+b.dataset.s};st.pick=null;st.rev=[];render()});
+    $('back')&&($('back').onclick=()=>{st.pick=null;render()});
+    syncVideo();return;
+  }
+  const lastOpen=st.q===9;
+  p.innerHTML=`<div class="panel"><h2>第 ${st.q+1} 題：選一個類別</h2><div class="cats">${st.cats.map((c,i)=>{const fin=i===9,dn=st.done.includes(i),dis=dn||(fin&&!lastOpen)||(!fin&&lastOpen);return `<button class="cat ${dn?'done':''} ${fin?'final':''}" data-c="${i}" ${dis?'disabled':''}>${esc(c.n)}${fin?(lastOpen?'<br><small>隨機抽一首</small>':'<br><small>第十題才開放</small>'):''}</button>`}).join('')}</div></div>`;
+  p.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const ci=+b.dataset.c;if(ci===9){st.cur={c:9,s:Math.floor(Math.random()*st.cats[9].s.length)};st.rev=[];render();return}st.pick=ci;st.ban=null;render()});
+  syncVideo();
+}
+function renderEdit(){
+  const f=(k,ci,si,v,lab,ph,cls)=>`<div class="${cls||''}"><label>${lab}</label><input data-k="${k}" data-c="${ci}" data-s="${si}" value="${esc(v)}" placeholder="${ph||''}"></div>`;
+  $('eds').innerHTML=st.cats.map((c,ci)=>`<div class="ec"><input data-k="n" data-c="${ci}" value="${esc(c.n)}" aria-label="類別名稱">${c.s.map((s,si)=>`<div class="es">${f('t',ci,si,s.t,'歌名')}${f('a',ci,si,s.a,'歌手')}${f('yt',ci,si,s.yt,'YouTube 連結','https://youtu.be/...','full')}<div class="full"><button class="pick" data-pick="${ci}-${si}">▶ 載入影片抓時間</button></div>${f('st',ci,si,s.st,'開始時間','0:00')}${f('en',ci,si,s.en,'停止時間（要接唱的地方）','例如 1:23')}<div class="full"><label>提示句（停下前唱到的那句）</label><textarea data-k="lead" data-c="${ci}" data-s="${si}">${esc(s.lead)}</textarea></div><div class="full"><label>答案（要接唱的那句）</label><textarea data-k="ans" data-c="${ci}" data-s="${si}">${esc(s.ans)}</textarea></div></div>`).join('')}</div>`).join('');
+}
+function bind(){
+  $('tPlay').onclick=()=>tab('play');$('tEdit').onclick=()=>tab('edit');
+  $('vPlay').onclick=playToStop;
+  $('eds').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;const [ci,si]=b.dataset.pick.split('-').map(Number);openEp(ci,si);$('ebox').scrollIntoView({block:'start'})});
+  $('eSt').onclick=()=>setT('st');$('eEn').onclick=()=>setT('en');
+  $('eBack').onclick=()=>{if(epReady)ep.seekTo(Math.max(0,ep.getCurrentTime()-3),true)};
+  $('eClose').onclick=()=>{if(epReady)ep.pauseVideo();$('ebox').style.display='none'};
+  $('vPause').onclick=()=>{stopTick();if(ypReady)yp.pauseVideo()};
+  $('vGo').onclick=()=>{stopTick();if(ypReady)yp.playVideo();vstat('繼續播放中')};
+  $('eds').addEventListener('input',e=>{const d=e.target.dataset;if(!d.k)return;const c=st.cats[+d.c];if(d.k==='n')c.n=e.target.value;else c.s[+d.s][d.k]=e.target.value;if(d.k==='yt')loadedId='';save()});
+  $('bExp').onclick=()=>{const io=$('io');io.style.display='block';io.value=JSON.stringify(st.cats);io.select();try{navigator.clipboard.writeText(io.value).then(()=>$('bExp').textContent='已複製',()=>{})}catch(e){}};
+  $('bImp').onclick=()=>{const io=$('io');if(io.style.display!=='block'||!io.value.trim()){io.style.display='block';io.value='';io.focus();return}try{const c=JSON.parse(io.value);if(Array.isArray(c)&&c.length===10){c.forEach(x=>x.s.forEach(s=>{for(const k of['lead','ans','yt','st','en'])s[k]=s[k]??''}));st.cats=c;loadedId='';renderEdit();save();$('bImp').textContent='已匯入'}else $('bImp').textContent='格式不對'}catch(e){$('bImp').textContent='格式不對'}};
+  let armed=0;$('bReset').onclick=()=>{if(!armed){armed=1;$('bReset').textContent='再按一次確認（會清空已填內容）';return}st.cats=JSON.parse(JSON.stringify(DEF));armed=0;$('bReset').textContent='還原預設歌單';renderEdit();save()};
+}
+function tab(t){st.tab=t;$('play').style.display=t==='play'?'block':'none';$('edit').style.display=t==='edit'?'block':'none';$('tPlay').classList.toggle('on',t==='play');$('tEdit').classList.toggle('on',t==='edit');if(t==='play')render();else{stopTick();if(ypReady)try{yp.pauseVideo()}catch(e){};renderEdit();save()}}
+try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!st||!st.cats)st=fresh();
+st.cats.forEach((c,ci)=>c.s.forEach((s,si)=>{const d=DEF[ci]?.s[si];if(d&&s.t===d.t&&REPL[s.ans]){s.lead=d.lead;s.ans=d.ans}if(d&&s.t===d.t)for(const k of['lead','ans','yt'])if(!s[k]&&d[k])s[k]=d[k]}));
+bind();tab(st.tab||'play');
+}
+</script>
+</body>
+</html>
