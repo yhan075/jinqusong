@@ -93,7 +93,7 @@ label{font-size:13px;color:var(--mut)}
 </div>
 <div id="pane"></div>
 </div>
-<aside class="panel ladder"><h2>獎金</h2><ol id="lad"></ol><p class="note">求救三種，各限用一次</p></aside>
+<aside class="panel ladder"><h2>獎金</h2><ol id="lad"></ol><p class="note">求救三種，各限用一次</p><button id="bRestart" style="width:100%;margin-top:12px;background:var(--bg);color:var(--ink);border:2px solid var(--line)">重新開始</button></aside>
 </div>
 </main>
 
@@ -208,6 +208,7 @@ function renderEdit(){
 }
 function bind(){
   $('tPlay').onclick=()=>tab('play');$('tEdit').onclick=()=>tab('edit');
+  let rArm=0;$('bRestart').onclick=()=>{if(!rArm){rArm=1;$('bRestart').textContent='再按一次確認重新開始';setTimeout(()=>{rArm=0;$('bRestart').textContent='重新開始'},4000);return}rArm=0;$('bRestart').textContent='重新開始';const c=st.cats;stopTick();st=fresh();st.cats=c;render()};
   $('vPlay').onclick=playToStop;
   $('eds').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;const [ci,si]=b.dataset.pick.split('-').map(Number);openEp(ci,si);$('ebox').scrollIntoView({block:'start'})});
   $('eSt').onclick=()=>setT('st');$('eEn').onclick=()=>setT('en');
