@@ -55,7 +55,12 @@ h2{font-size:22px;margin:0 0 12px}
 #vidwrap{position:relative;max-width:560px;margin:0 auto;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}
 #warn{display:none;position:absolute;inset:auto 0 0 0;padding:10px;background:#e2483d;color:#fff;font:900 clamp(22px,4vw,32px)/1.2 "Noto Sans TC";text-align:center;animation:blink .5s steps(2,start) infinite}
 @keyframes blink{to{visibility:hidden}}
+#warn.sing{animation:none;background:var(--gold);color:#3a0a12}
 #vidwrap iframe,#ytp{width:100%;height:100%;border:0;display:block}
+#lyr{max-width:560px;margin:10px auto 0;min-height:64px;text-align:center}
+#lyP{color:#f3d6c2;opacity:.6;font-size:16px;min-height:22px}
+#lyC{color:#fff3dc;font-weight:900;font-size:clamp(20px,3.6vw,28px);min-height:34px}
+.tapline{font-weight:900;font-size:20px;margin-top:6px;min-height:28px}
 #vstat{font-size:14px;color:#f3d6c2;margin-top:8px;min-height:22px}
 .yt{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:10px;background:#ffffff26;color:#fff3dc;font-weight:700;text-decoration:none}
 #edit{display:none}
@@ -86,7 +91,7 @@ label{font-size:13px;color:var(--mut)}
 <div class="grid">
 <div>
 <div id="vidbox">
-<div id="vidwrap"><div id="ytp"></div><div id="warn">請注意！</div></div>
+<div id="vidwrap"><div id="ytp"></div><div id="warn">請注意！</div></div><div id="lyr"><div id="lyP"></div><div id="lyC"></div></div>
 <div class="row" style="margin-top:10px">
 <button class="ok" id="vPlay">▶ 播到停點</button>
 <button class="plain" id="vPause">⏸ 暫停</button>
@@ -106,7 +111,7 @@ label{font-size:13px;color:var(--mut)}
 <p class="note" style="margin:0 0 12px">每首歌要填：YouTube 連結、開始和停止的時間（按「▶ 載入影片抓時間」，邊聽邊按按鈕就會自動填好），還有「提示句」和「答案」。按「播到停點」時，影片會從開始時間播起，播到停止時間自動暫停，停在要接唱的地方。歌詞請從 KKBOX 或魔鏡歌詞網貼上。內容只存在這台裝置的瀏覽器，記得用「匯出題庫」備份。</p>
 <div class="bar"><button id="bExp">匯出題庫</button><button id="bImp">匯入題庫</button><button id="bReset">還原預設歌單</button></div>
 <textarea id="io" placeholder="匯出的內容會出現在這裡；要匯入就把內容貼進來再按「匯入題庫」。之前 Claude 網頁版匯出的題庫也可以貼進來。" style="display:none;min-height:120px;margin-bottom:14px"></textarea>
-<div id="ebox"><div id="epw"><div id="ep"></div></div><div id="elab"></div><div class="row" style="margin-top:8px"><button class="plain" id="eBack">⏪ 倒退 3 秒</button><button class="ok" id="eSt">設成開始時間</button><button class="bad" id="eEn">設成停止時間</button><button class="plain" id="eClose">收起</button></div><div id="estat" style="font-size:14px;color:#f3d6c2;margin-top:6px"></div></div>
+<div id="ebox"><div id="epw"><div id="ep"></div></div><div id="elab"></div><div class="row" style="margin-top:8px"><button class="plain" id="eBack">⏪ 倒退 3 秒</button><button class="ok" id="eSt">設成開始時間</button><button class="bad" id="eEn">設成停止時間</button><button class="plain" id="eClose">收起</button></div><div class="row" style="margin-top:8px"><button class="plain" id="eTap">🎤 開始跟唱打點</button><button class="ok" id="eNext" style="display:none">下一句（空白鍵）</button></div><div class="tapline" id="eTapLine"></div><div id="estat" style="font-size:14px;color:#f3d6c2;margin-top:6px"></div></div>
 <div id="eds"></div>
 </div>
 </main>
@@ -142,7 +147,7 @@ const linkT=u=>{const m=String(u||'').match(/[?&]t=(\d+)/);return m?+m[1]:0};
 const search=s=>'https://www.youtube.com/results?search_query='+encodeURIComponent(s.t+' '+String(s.a||'').replace(/（.*?）/g,''));
 let ep=null,epReady=false,epPending=null,epSong=null;
 function makeEp(){ep=new YT.Player('ep',{playerVars:{playsinline:1,rel:0},events:{onReady:()=>{epReady=true;if(epPending){const x=epPending;epPending=null;ep.loadVideoById({videoId:x.id,startSeconds:x.s})}}}})}
-function openEp(ci,si){const s=st.cats[ci].s[si],id=vidId(s.yt);if(!id){alertE('這首還沒填 YouTube 連結');return}epSong={ci,si};$('ebox').style.display='block';$('elab').textContent=s.t+'｜'+s.a;$('estat').textContent='播到提示句開始唱的地方按「設成開始時間」，播到答案要開始唱的地方按「設成停止時間」。';const start=secs(s.st)??0;if(epReady)ep.loadVideoById({videoId:id,startSeconds:start});else{epPending={id,s:start};loadApi();if(window.YT&&YT.Player&&!ep)makeEp()}}
+function openEp(ci,si){const s=st.cats[ci].s[si],id=vidId(s.yt);if(!id){alertE('這首還沒填 YouTube 連結');return}epSong={ci,si};tapOn=false;$('eNext').style.display='none';$('eTap').textContent='🎤 開始跟唱打點';$('eTapLine').textContent='';$('ebox').style.display='block';$('elab').textContent=s.t+'｜'+s.a;$('estat').textContent='播到提示句開始唱的地方按「設成開始時間」，播到答案要開始唱的地方按「設成停止時間」。';const start=secs(s.st)??0;if(epReady)ep.loadVideoById({videoId:id,startSeconds:start});else{epPending={id,s:start};loadApi();if(window.YT&&YT.Player&&!ep)makeEp()}}
 const alertE=t=>{$('ebox').style.display='block';$('estat').textContent=t};
 const fmt1=n=>Math.floor(n/60)+':'+(n%60).toFixed(1).padStart(4,'0');
 function setT(k){if(!epReady||!epSong)return;let n=ep.getCurrentTime();if(k==='en')n=Math.max(0,n-0.3);const v=fmt1(n);st.cats[epSong.ci].s[epSong.si][k]=v;const inp=document.querySelector(`[data-k="${k}"][data-c="${epSong.ci}"][data-s="${epSong.si}"]`);if(inp)inp.value=v;save();$('estat').textContent=(k==='st'?'開始時間':'停止時間')+'設成 '+v+(k==='en'?'（已自動提早 0.3 秒）':'')}
@@ -156,18 +161,26 @@ function syncVideo(){
   if(!s||!id){$('vidbox').style.display='none';stopTick();if(ypReady&&yp.pauseVideo)try{yp.pauseVideo()}catch(e){};return}
   $('vidbox').style.display='block';loadApi();
   if(!ypReady){vstat('影片載入中…');return}
-  if(loadedId!==id){loadedId=id;armed=true;yp.cueVideoById({videoId:id,startSeconds:startOf(s)});}
-  const en=secs(s.en);vstat(en!=null?'會播到 '+fmt(en)+' 自動暫停':'這首沒設定停止時間，請自己按暫停');
+  if(loadedId!==id){loadedId=id;armed=true;singOn=false;yp.cueVideoById({videoId:id,startSeconds:startOf(s)});}
+  const en=secs(s.en);vstat(en!=null?'播到 '+fmt(en)+' 暫停':'這首沒設定停止時間，請自己按暫停');
 }
 const startOf=s=>{const v=secs(s.st);return v!=null?v:linkT(s.yt)};
 const fmt=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
-function stopTick(){const w=$('warn');if(w)w.style.display='none'}
-function watch(){if(tick)return;tick=setInterval(()=>{try{const s=curSong(),w=$('warn');if(!s||!ypReady||!vidId(s.yt)){w.style.display='none';return}const en=secs(s.en);if(en==null){w.style.display='none';return}const t=yp.getCurrentTime(),playing=yp.getPlayerState()===1;if(t<en-0.6)armed=true;else if(t>en+1.5)armed=false;w.style.display=(playing&&armed&&en-t<=3&&en-t>0)?'block':'none';if(playing&&armed&&t>=en){yp.pauseVideo();armed=false;w.style.display='none';vstat('停在這裡，請挑戰者接唱！')}}catch(e){}},150)}
+let singOn=false;
+function setWarn(m){const w=$('warn');if(!w)return;if(m==='sing'){w.textContent='請接唱！';w.classList.add('sing');w.style.display='block'}else if(m==='warn'){w.textContent='請注意！';w.classList.remove('sing');w.style.display='block'}else{w.classList.remove('sing');w.style.display='none'}}
+function stopTick(){singOn=false;setWarn('')}
+const lyLines=s=>String(s.ly||'').split('\n').map(x=>x.trim()).filter(Boolean);
+function showLyrics(s,t,en){const P=$('lyP'),C=$('lyC');if(!P)return;const L=s?lyLines(s):[],T=s&&s.lt||[];if(!L.length||T.length!==L.length){P.textContent='';C.textContent='';return}let i=-1;for(let k=0;k<T.length;k++){if(T[k]<=t+0.05)i=k;else break}if(armed&&en!=null)while(i>=0&&T[i]>=en-0.1)i--;P.textContent=i>0?L[i-1]:'';C.textContent=i>=0?L[i]:''}
+let tapOn=false,tapIdx=0,tapT=[];
+function tapShow(){const s=epSong&&st.cats[epSong.ci].s[epSong.si],L=s?lyLines(s):[];$('eTapLine').textContent=tapOn?(tapIdx<L.length?'下一句：'+L[tapIdx]:''):''}
+function tapStart(){if(!epReady||!epSong)return;const s=st.cats[epSong.ci].s[epSong.si],L=lyLines(s);if(!L.length){$('estat').textContent='先在下方「完整歌詞」貼上這首的歌詞（一行一句）';return}tapOn=true;tapIdx=0;tapT=[];$('eNext').style.display='';$('eTap').textContent='重新打點';ep.seekTo(0,true);ep.playVideo();$('estat').textContent='每唱到新的一句開口時，按空白鍵或「下一句」';tapShow()}
+function tapNext(){if(!tapOn||!epReady)return;const s=st.cats[epSong.ci].s[epSong.si],L=lyLines(s);tapT.push(Math.round(ep.getCurrentTime()*10)/10);tapIdx++;if(tapIdx>=L.length){s.lt=tapT.slice();tapOn=false;$('eNext').style.display='none';$('eTap').textContent='🎤 開始跟唱打點';save();$('estat').textContent='打點完成，共 '+L.length+' 句';renderEdit()}tapShow()}
+function watch(){if(tick)return;tick=setInterval(()=>{try{const s=curSong();if(s&&ypReady&&vidId(s.yt))showLyrics(s,yp.getCurrentTime(),secs(s.en));else showLyrics(null);if(!s||!ypReady||!vidId(s.yt)){singOn=false;setWarn('');return}const en=secs(s.en);if(en==null){singOn=false;setWarn('');return}const t=yp.getCurrentTime(),playing=yp.getPlayerState()===1;if(playing)singOn=false;if(t<en-0.6)armed=true;else if(t>en+1.5)armed=false;if(playing&&armed&&t>=en){yp.pauseVideo();armed=false;singOn=true}if(singOn)setWarn('sing');else if(playing&&armed&&en-t<=3&&en-t>0)setWarn('warn');else setWarn('')}catch(e){}},150)}
 function playToStop(){
   const s=curSong();if(!s||!ypReady)return;
   armed=true;const en=secs(s.en);
   yp.seekTo(startOf(s),true);yp.playVideo();
-  vstat(en!=null?'會播到 '+fmt(en)+' 自動暫停':'這首沒設定停止時間，請自己按暫停');
+  vstat(en!=null?'播到 '+fmt(en)+' 暫停':'這首沒設定停止時間，請自己按暫停');
 }
 
 /* ---------- game ---------- */
@@ -210,7 +223,7 @@ function render(){
 }
 function renderEdit(){
   const f=(k,ci,si,v,lab,ph,cls)=>`<div class="${cls||''}"><label>${lab}</label><input data-k="${k}" data-c="${ci}" data-s="${si}" value="${esc(v)}" placeholder="${ph||''}"></div>`;
-  $('eds').innerHTML=st.cats.map((c,ci)=>`<div class="ec"><input data-k="n" data-c="${ci}" value="${esc(c.n)}" aria-label="類別名稱">${c.s.map((s,si)=>`<div class="es">${f('t',ci,si,s.t,'歌名')}${f('a',ci,si,s.a,'歌手')}${f('yt',ci,si,s.yt,'YouTube 連結','https://youtu.be/...','full')}<div class="full"><button class="pick" data-pick="${ci}-${si}">▶ 載入影片抓時間</button></div>${f('st',ci,si,s.st,'開始時間','0:00')}${f('en',ci,si,s.en,'停止時間（要接唱的地方）','例如 1:23')}<div class="full"><label>提示句（停下前唱到的那句）</label><textarea data-k="lead" data-c="${ci}" data-s="${si}">${esc(s.lead)}</textarea></div><div class="full"><label>答案（要接唱的那句）</label><textarea data-k="ans" data-c="${ci}" data-s="${si}">${esc(s.ans)}</textarea></div></div>`).join('')}</div>`).join('');
+  $('eds').innerHTML=st.cats.map((c,ci)=>`<div class="ec"><input data-k="n" data-c="${ci}" value="${esc(c.n)}" aria-label="類別名稱">${c.s.map((s,si)=>`<div class="es">${f('t',ci,si,s.t,'歌名')}${f('a',ci,si,s.a,'歌手')}${f('yt',ci,si,s.yt,'YouTube 連結','https://youtu.be/...','full')}<div class="full"><button class="pick" data-pick="${ci}-${si}">▶ 載入影片抓時間</button></div>${f('st',ci,si,s.st,'開始時間','0:00')}${f('en',ci,si,s.en,'停止時間（要接唱的地方）','例如 1:23')}<div class="full"><label>完整歌詞（一行一句，動態歌詞用）${s.lt&&s.lt.length?' · 已打點 '+s.lt.length+' 句':''}</label><textarea data-k="ly" data-c="${ci}" data-s="${si}" style="min-height:120px">${esc(s.ly||'')}</textarea></div><div class="full"><label>提示句（停下前唱到的那句）</label><textarea data-k="lead" data-c="${ci}" data-s="${si}">${esc(s.lead)}</textarea></div><div class="full"><label>答案（要接唱的那句）</label><textarea data-k="ans" data-c="${ci}" data-s="${si}">${esc(s.ans)}</textarea></div></div>`).join('')}</div>`).join('');
 }
 function bind(){
   $('tPlay').onclick=()=>tab('play');$('tEdit').onclick=()=>{if(unlocked())tab('edit');else{$('lock').style.display='grid';$('lockP').value='';$('lockMsg').textContent='';$('lockP').focus()}};
@@ -221,10 +234,12 @@ function bind(){
   $('eds').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;const [ci,si]=b.dataset.pick.split('-').map(Number);openEp(ci,si);$('ebox').scrollIntoView({block:'start'})});
   $('eSt').onclick=()=>setT('st');$('eEn').onclick=()=>setT('en');
   $('eBack').onclick=()=>{if(epReady)ep.seekTo(Math.max(0,ep.getCurrentTime()-3),true)};
-  $('eClose').onclick=()=>{if(epReady)ep.pauseVideo();$('ebox').style.display='none'};
+  $('eTap').onclick=tapStart;$('eNext').onclick=tapNext;
+  addEventListener('keydown',e=>{if(tapOn&&e.code==='Space'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();tapNext()}});
+  $('eClose').onclick=()=>{tapOn=false;$('eNext').style.display='none';$('eTapLine').textContent='';if(epReady)ep.pauseVideo();$('ebox').style.display='none'};
   $('vPause').onclick=()=>{stopTick();if(ypReady)yp.pauseVideo()};
-  $('vGo').onclick=()=>{armed=false;stopTick();if(ypReady)yp.playVideo();vstat('繼續播完中，不會自動暫停。拉回停點前面會重新啟動自動暫停')};
-  $('eds').addEventListener('input',e=>{const d=e.target.dataset;if(!d.k)return;const c=st.cats[+d.c];if(d.k==='n')c.n=e.target.value;else c.s[+d.s][d.k]=e.target.value;if(d.k==='yt')loadedId='';save()});
+  $('vGo').onclick=()=>{armed=false;stopTick();if(ypReady)yp.playVideo();};
+  $('eds').addEventListener('input',e=>{const d=e.target.dataset;if(!d.k)return;const c=st.cats[+d.c];if(d.k==='n')c.n=e.target.value;else c.s[+d.s][d.k]=e.target.value;if(d.k==='yt')loadedId='';if(d.k==='ly'){const s=c.s[+d.s];if(s.lt&&s.lt.length!==lyLines(s).length)s.lt=[]}save()});
   $('bExp').onclick=()=>{const io=$('io');io.style.display='block';io.value=JSON.stringify(st.cats);io.select();try{navigator.clipboard.writeText(io.value).then(()=>$('bExp').textContent='已複製',()=>{})}catch(e){}};
   $('bImp').onclick=()=>{const io=$('io');if(io.style.display!=='block'||!io.value.trim()){io.style.display='block';io.value='';io.focus();return}try{const c=JSON.parse(io.value);if(Array.isArray(c)&&c.length===10){c.forEach(x=>x.s.forEach(s=>{for(const k of['lead','ans','yt','st','en'])s[k]=s[k]??''}));st.cats=c;loadedId='';renderEdit();save();$('bImp').textContent='已匯入'}else $('bImp').textContent='格式不對'}catch(e){$('bImp').textContent='格式不對'}};
   let armed=0;$('bReset').onclick=()=>{if(!armed){armed=1;$('bReset').textContent='再按一次確認（會清空已填內容）';return}st.cats=JSON.parse(JSON.stringify(DEF));armed=0;$('bReset').textContent='還原預設歌單';renderEdit();save()};
