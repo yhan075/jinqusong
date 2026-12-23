@@ -136,7 +136,7 @@ const REPL={'我會提起勇氣 好好地呵護你':1,'當美麗的故事都有�
 const PWH='d84c596e609494f5b5408f71dc519ec353eaa134cea436431f583adaba363591';let UNL=false;const unlocked=()=>{if(UNL)return true;try{return sessionStorage.getItem('jqjy-unlock')==='1'}catch(e){return false}};
 const KEY='jqjy-yt-v1',$=i=>document.getElementById(i);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fresh=()=>({cats:JSON.parse(JSON.stringify(DEF)),done:[],q:0,cur:null,pick:null,rev:[],used:{hint:0,swap:0,call:0},ban:null,over:null,total:0,tab:'play'});
+const fresh=()=>({cats:(()=>{const c=JSON.parse(JSON.stringify(DEF));c[c.length-1].fin=true;return c})(),done:[],q:0,cur:null,pick:null,rev:[],used:{hint:0,swap:0,call:0},ban:null,over:null,total:0,tab:'play'});
 let st;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
 
@@ -161,24 +161,33 @@ function syncVideo(){
   if(!s||!id){$('vidbox').style.display='none';stopTick();if(ypReady&&yp.pauseVideo)try{yp.pauseVideo()}catch(e){};return}
   $('vidbox').style.display='block';loadApi();
   if(!ypReady){vstat('影片載入中…');return}
-  if(loadedId!==id){loadedId=id;armed=true;singOn=false;yp.cueVideoById({videoId:id,startSeconds:startOf(s)});}
-  const en=secs(s.en);vstat(en!=null?'播到 '+fmt(en)+' 暫停':'這首沒設定停止時間，請自己按暫停');
+  const Q=curQ(),key=id+'|'+(st.cur.b??-1);if(loadedId!==key){loadedId=key;armed=true;singOn=false;yp.cueVideoById({videoId:id,startSeconds:startOf(s)});}
+  const en=secs(Q.en);vstat(en!=null?'播到 '+fmt(en)+' 暫停':'這首沒設定停止時間，請自己按暫停');
 }
-const startOf=s=>{const v=secs(s.st);return v!=null?v:linkT(s.yt)};
+const startOf=s=>{const v=secs(curQ().st);return v!=null?v:linkT(s.yt)};
 const fmt=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
 let singOn=false;
 function setWarn(m){const w=$('warn');if(!w)return;if(m==='sing'){w.textContent='請接唱！';w.classList.add('sing');w.style.display='block'}else if(m==='warn'){w.textContent='請注意！';w.classList.remove('sing');w.style.display='block'}else{w.classList.remove('sing');w.style.display='none'}}
 function stopTick(){singOn=false;setWarn('')}
+const finIdx=()=>{const i=st.cats.findIndex(c=>c.fin);return i<0?st.cats.length-1:i};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function blanksOf(s){const L=lyLines(s),T=s.lt||[];if(!L.length||T.length!==L.length)return[];return(s.bl||[]).filter(i=>i>=0&&i<L.length)}
+function pickBlank(s){const o=blanksOf(s).slice();if(s.ans||!o.length)o.push(-1);return o[Math.floor(Math.random()*o.length)]}
+function qOf(s,b){if(s&&b>=0){const L=lyLines(s),T=s.lt||[];if(L[b]!=null&&T.length===L.length)return{lead:L[b-1]||'',ans:L[b],st:fmt1(Math.max(0,T[Math.max(0,b-2)]-1)),en:fmt1(Math.max(0,T[b]-0.3))}}return s?{lead:s.lead,ans:s.ans,st:s.st,en:s.en}:{}}
+function curQ(){const s=curSong();return qOf(s,st.cur?st.cur.b??-1:-1)}
+function ensureBoard(){if(st.board&&st.board.every(i=>st.cats[i]))return;const f=finIdx(),others=st.cats.map((_,i)=>i).filter(i=>i!==f);st.board=shuffle(others).slice(0,9).sort((a,b)=>a-b).concat(f);st.offer={}}
+function offerOf(ci){st.offer=st.offer||{};const n=st.cats[ci].s.length;if(!st.offer[ci]||st.offer[ci].some(i=>i>=n))st.offer[ci]=shuffle([...Array(n).keys()]).slice(0,3).sort((a,b)=>a-b);return st.offer[ci]}
+function setCur(ci,si){st.cur={c:ci,s:si,b:pickBlank(st.cats[ci].s[si])};st.rev=[];st.showAll=false}
 const lyLines=s=>String(s.ly||'').split('\n').map(x=>x.trim()).filter(Boolean);
 function showLyrics(s,t,en){const P=$('lyP'),C=$('lyC');if(!P)return;const L=s?lyLines(s):[],T=s&&s.lt||[];if(!L.length||T.length!==L.length){P.textContent='';C.textContent='';return}let i=-1;for(let k=0;k<T.length;k++){if(T[k]<=t+0.05)i=k;else break}if(armed&&en!=null)while(i>=0&&T[i]>=en-0.1)i--;P.textContent=i>0?L[i-1]:'';C.textContent=i>=0?L[i]:''}
 let tapOn=false,tapIdx=0,tapT=[];
 function tapShow(){const s=epSong&&st.cats[epSong.ci].s[epSong.si],L=s?lyLines(s):[];$('eTapLine').textContent=tapOn?(tapIdx<L.length?'下一句：'+L[tapIdx]:''):''}
 function tapStart(){if(!epReady||!epSong)return;const s=st.cats[epSong.ci].s[epSong.si],L=lyLines(s);if(!L.length){$('estat').textContent='先在下方「完整歌詞」貼上這首的歌詞（一行一句）';return}tapOn=true;tapIdx=0;tapT=[];$('eNext').style.display='';$('eTap').textContent='重新打點';ep.seekTo(0,true);ep.playVideo();$('estat').textContent='每唱到新的一句開口時，按空白鍵或「下一句」';tapShow()}
 function tapNext(){if(!tapOn||!epReady)return;const s=st.cats[epSong.ci].s[epSong.si],L=lyLines(s);tapT.push(Math.round(ep.getCurrentTime()*10)/10);tapIdx++;if(tapIdx>=L.length){s.lt=tapT.slice();tapOn=false;$('eNext').style.display='none';$('eTap').textContent='🎤 開始跟唱打點';save();$('estat').textContent='打點完成，共 '+L.length+' 句';renderEdit()}tapShow()}
-function watch(){if(tick)return;tick=setInterval(()=>{try{const s=curSong();if(s&&ypReady&&vidId(s.yt))showLyrics(s,yp.getCurrentTime(),secs(s.en));else showLyrics(null);if(!s||!ypReady||!vidId(s.yt)){singOn=false;setWarn('');return}const en=secs(s.en);if(en==null){singOn=false;setWarn('');return}const t=yp.getCurrentTime(),playing=yp.getPlayerState()===1;if(playing)singOn=false;if(t<en-0.6)armed=true;else if(t>en+1.5)armed=false;if(playing&&armed&&t>=en){yp.pauseVideo();armed=false;singOn=true}if(singOn)setWarn('sing');else if(playing&&armed&&en-t<=3&&en-t>0)setWarn('warn');else setWarn('')}catch(e){}},150)}
+function watch(){if(tick)return;tick=setInterval(()=>{try{const s=curSong();const Q=curQ();if(s&&ypReady&&vidId(s.yt))showLyrics(s,yp.getCurrentTime(),secs(Q.en));else showLyrics(null);if(!s||!ypReady||!vidId(s.yt)){singOn=false;setWarn('');return}const en=secs(Q.en);if(en==null){singOn=false;setWarn('');return}const t=yp.getCurrentTime(),playing=yp.getPlayerState()===1;if(playing)singOn=false;if(t<en-0.6)armed=true;else if(t>en+1.5)armed=false;if(playing&&armed&&t>=en){yp.pauseVideo();armed=false;singOn=true}if(singOn)setWarn('sing');else if(playing&&armed&&en-t<=3&&en-t>0)setWarn('warn');else setWarn('')}catch(e){}},150)}
 function playToStop(){
   const s=curSong();if(!s||!ypReady)return;
-  armed=true;const en=secs(s.en);
+  armed=true;const en=secs(curQ().en);
   yp.seekTo(startOf(s),true);yp.playVideo();
   vstat(en!=null?'播到 '+fmt(en)+' 暫停':'這首沒設定停止時間，請自己按暫停');
 }
@@ -195,43 +204,45 @@ function render(){
     $('again').onclick=()=>{const c=st.cats;st=fresh();st.cats=c;render()};syncVideo();return;
   }
   if(st.cur){
-    const c=st.cats[st.cur.c],s=c.s[st.cur.s],a=[...(s.ans||'')];
+    const c=st.cats[st.cur.c],s=c.s[st.cur.s],Q=curQ(),a=[...(Q.ans||'')];
     const lk=st.lifeQ===st.q;const R=st.showAll?a.map((_,i)=>i):st.rev;const stars=a.length?a.map((ch,i)=>!isCh(ch)?`<i class="sp">${esc(ch.trim())}</i>`:`<i class="${R.includes(i)?'o':''}">${R.includes(i)?esc(ch):'★'}</i>`).join(''):'<p class="note" style="color:#f3d6c2">這首還沒填答案，請主持人自己對歌詞判定</p>';
     const noVid=!vidId(s.yt)?`<div class="row"><a class="yt" href="${esc(search(s))}" target="_blank" rel="noopener">▶ 去 YouTube 搜尋這首</a></div><p class="note" style="color:#f3d6c2">在「編輯題庫」貼上 YouTube 連結，影片就會在這裡播。</p>`:'';
-    p.innerHTML=`<div class="stage"><div>第 ${st.q+1} 題 · ${esc(c.n)}</div><div class="big" style="font-size:clamp(26px,5vw,40px)">${esc(s.t)}</div><div>${esc(s.a)}</div>${noVid}<div class="lead">${s.lead?esc(s.lead):'（唱到停下的地方）'}</div><div class="stars">${stars}</div><div class="row"><button class="ok" id="yes">唱對了</button><button class="bad" id="no">唱錯了</button><button class="plain" id="show">${st.showAll?'蓋回答案':'揭曉答案'}</button></div></div>
+    p.innerHTML=`<div class="stage"><div>第 ${st.q+1} 題 · ${esc(c.n)}</div><div class="big" style="font-size:clamp(26px,5vw,40px)">${esc(s.t)}</div><div>${esc(s.a)}</div>${noVid}<div class="lead">${Q.lead?esc(Q.lead):'（唱到停下的地方）'}</div><div class="stars">${stars}</div><div class="row"><button class="ok" id="yes">唱對了</button><button class="bad" id="no">唱錯了</button><button class="plain" id="show">${st.showAll?'蓋回答案':'揭曉答案'}</button></div></div>
     <div class="life"><button id="lh" ${st.used.hint||!a.length?'disabled':''}>一字提示</button><button id="ls" ${st.used.swap?'disabled':''}>換一首歌</button><button id="lc" ${st.used.call?'disabled':''}>${st.used.call?'已問過現場':'現場求救'}</button><span id="lmsg" style="align-self:center;font-weight:700;color:#e2483d"></span></div>`;
     $('yes').onclick=()=>{st.total=LAD[st.q];st.done.push(st.cur.c);st.cur=null;st.rev=[];st.showAll=false;st.ban=null;if(st.q===FIN)st.over='win';else st.q++;render()};
     $('no').onclick=()=>{st.total=st.q?Math.floor(LAD[st.q-1]/2):0;st.over='lose';render()};
     $('show').onclick=()=>{st.showAll=!st.showAll;render()};
     const blocked=()=>{if(st.lifeQ===st.q){$('lmsg').textContent='這題已經用過求救囉！';return true}return false};
     $('lh').onclick=()=>{if(blocked())return;const left=a.map((ch,i)=>i).filter(i=>isCh(a[i])&&!st.rev.includes(i));if(left.length){st.rev.push(left[Math.floor(Math.random()*left.length)]);st.used.hint=1;st.lifeQ=st.q;render()}};
-    $('ls').onclick=()=>{if(blocked())return;st.lifeQ=st.q;if(st.cur.c===9){const o=st.cats[9].s.map((_,i)=>i).filter(i=>i!==st.cur.s);st.used.swap=1;st.cur={c:9,s:o[Math.floor(Math.random()*o.length)]};st.rev=[];st.showAll=false;render();return}st.used.swap=1;st.ban=st.cur.s;st.pick=st.cur.c;st.cur=null;st.rev=[];st.showAll=false;render()};
+    $('ls').onclick=()=>{if(blocked())return;st.lifeQ=st.q;if(c.fin){const o=c.s.map((_,i)=>i).filter(i=>i!==st.cur.s);st.used.swap=1;if(o.length)setCur(st.cur.c,o[Math.floor(Math.random()*o.length)]);render();return}st.used.swap=1;st.ban=st.cur.s;st.pick=st.cur.c;st.cur=null;st.rev=[];st.showAll=false;render()};
     $('lc').onclick=()=>{if(blocked())return;st.used.call=1;st.lifeQ=st.q;render()};
     syncVideo();return;
   }
   if(st.pick!==null){
     const c=st.cats[st.pick];
-    p.innerHTML=`<div class="panel"><h2>${esc(c.n)}：選一首</h2><div class="songs">${c.s.map((s,i)=>`<button class="song" data-s="${i}" ${st.ban===i?'disabled':''}><b>${esc(s.t)}</b><span>${esc(s.a)}${s.ans?'':' · 尚未填答案'}</span></button>`).join('')}</div><p class="note">選定就不能反悔</p>${st.ban===null?'<div class="row" style="justify-content:start"><button class="song" id="back" style="min-height:44px">回到類別</button></div>':''}</div>`;
-    p.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{st.cur={c:st.pick,s:+b.dataset.s};st.pick=null;st.rev=[];st.showAll=false;render()});
+    p.innerHTML=`<div class="panel"><h2>${esc(c.n)}：選一首</h2><div class="songs">${offerOf(st.pick).map(i=>{const s=c.s[i];return `<button class="song" data-s="${i}" ${st.ban===i?'disabled':''}><b>${esc(s.t)}</b><span>${esc(s.a)}${s.ans||blanksOf(s).length?'':' · 尚未設定挖空'}</span></button>`}).join('')}</div><p class="note">選定就不能反悔</p>${st.ban===null?'<div class="row" style="justify-content:start"><button class="song" id="back" style="min-height:44px">回到類別</button></div>':''}</div>`;
+    p.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{setCur(st.pick,+b.dataset.s);st.pick=null;render()});
     $('back')&&($('back').onclick=()=>{st.pick=null;render()});
     syncVideo();return;
   }
   const lastOpen=st.q===FIN;
-  p.innerHTML=`<div class="panel"><h2>選一個類別</h2><div class="cats">${st.cats.map((c,i)=>{const fin=i===9,dn=st.done.includes(i),dis=dn||(fin&&!lastOpen)||(!fin&&lastOpen);return `<button class="cat ${dn?'done':''} ${fin?'final':''}" data-c="${i}" ${dis?'disabled':''}>${esc(c.n)}${fin?(lastOpen?'<br><small>隨機抽一首</small>':'<br><small>第十題才開放</small>'):''}</button>`}).join('')}</div></div>`;
-  p.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const ci=+b.dataset.c;if(ci===9){st.cur={c:9,s:Math.floor(Math.random()*st.cats[9].s.length)};st.rev=[];st.showAll=false;render();return}st.pick=ci;st.ban=null;render()});
+  ensureBoard();p.innerHTML=`<div class="panel"><h2>選一個類別</h2><div class="cats">${st.board.map(i=>{const c=st.cats[i],fin=!!c.fin,dn=st.done.includes(i),dis=dn||(fin&&!lastOpen)||(!fin&&lastOpen);return `<button class="cat ${dn?'done':''} ${fin?'final':''}" data-c="${i}" ${dis?'disabled':''}>${esc(c.n)}${fin?(lastOpen?'<br><small>隨機抽一首</small>':'<br><small>第十題才開放</small>'):''}</button>`}).join('')}</div></div>`;
+  p.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const ci=+b.dataset.c;if(st.cats[ci].fin){setCur(ci,Math.floor(Math.random()*st.cats[ci].s.length));render();return}st.pick=ci;st.ban=null;render()});
   syncVideo();
 }
 function renderEdit(){
   const f=(k,ci,si,v,lab,ph,cls)=>`<div class="${cls||''}"><label>${lab}</label><input data-k="${k}" data-c="${ci}" data-s="${si}" value="${esc(v)}" placeholder="${ph||''}"></div>`;
-  $('eds').innerHTML=st.cats.map((c,ci)=>`<div class="ec"><input data-k="n" data-c="${ci}" value="${esc(c.n)}" aria-label="類別名稱">${c.s.map((s,si)=>`<div class="es">${f('t',ci,si,s.t,'歌名')}${f('a',ci,si,s.a,'歌手')}${f('yt',ci,si,s.yt,'YouTube 連結','https://youtu.be/...','full')}<div class="full"><button class="pick" data-pick="${ci}-${si}">▶ 載入影片抓時間</button></div>${f('st',ci,si,s.st,'開始時間','0:00')}${f('en',ci,si,s.en,'停止時間（要接唱的地方）','例如 1:23')}<div class="full"><label>完整歌詞（一行一句，動態歌詞用）${s.lt&&s.lt.length?' · 已打點 '+s.lt.length+' 句':''}</label><textarea data-k="ly" data-c="${ci}" data-s="${si}" style="min-height:120px">${esc(s.ly||'')}</textarea></div><div class="full"><label>提示句（停下前唱到的那句）</label><textarea data-k="lead" data-c="${ci}" data-s="${si}">${esc(s.lead)}</textarea></div><div class="full"><label>答案（要接唱的那句）</label><textarea data-k="ans" data-c="${ci}" data-s="${si}">${esc(s.ans)}</textarea></div></div>`).join('')}</div>`).join('');
+  $('eds').innerHTML=st.cats.map((c,ci)=>`<div class="ec"><input data-k="n" data-c="${ci}" value="${esc(c.n)}" aria-label="類別名稱"><p class="note" style="margin:0 0 6px">${c.fin?'最後一題的類別，選到時隨機抽一首':c.s.length+' 首歌'+(c.s.length>3?'，每局隨機抽 3 首':'')}</p>${c.s.map((s,si)=>`<div class="es"><div class="full" style="text-align:right"><button class="plain" style="background:var(--line);color:var(--ink);min-height:36px;padding:4px 10px;font-size:14px" data-delsong="${ci}-${si}">刪除這首</button></div>${f('t',ci,si,s.t,'歌名')}${f('a',ci,si,s.a,'歌手')}${f('yt',ci,si,s.yt,'YouTube 連結','https://youtu.be/...','full')}<div class="full"><button class="pick" data-pick="${ci}-${si}">▶ 載入影片抓時間</button></div>${f('st',ci,si,s.st,'開始時間','0:00')}${f('en',ci,si,s.en,'停止時間（要接唱的地方）','例如 1:23')}<div class="full"><label>完整歌詞（一行一句，動態歌詞用）${s.lt&&s.lt.length?' · 已打點 '+s.lt.length+' 句':''}</label><textarea data-k="ly" data-c="${ci}" data-s="${si}" style="min-height:120px">${esc(s.ly||'')}</textarea></div>${(()=>{const L=lyLines(s),T=s.lt||[];if(!L.length||T.length!==L.length)return '';const B=s.bl||[];return `<details class="full"><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">選挖空的句子（已選 ${B.length} 句）</summary><p class="note">勾選的句子會當答案，出題時隨機抽一句，提示句和時間會自動帶入。</p>${L.map((l,li)=>`<label style="display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink);padding:4px 0"><input type="checkbox" style="width:22px;height:22px" data-bl="${ci}-${si}-${li}" ${B.includes(li)?'checked':''}> <span style="color:var(--mut);min-width:2.5em">${li+1}</span> ${esc(l)}</label>`).join('')}</details>`})()}<div class="full"><label>提示句（停下前唱到的那句）</label><textarea data-k="lead" data-c="${ci}" data-s="${si}">${esc(s.lead)}</textarea></div><div class="full"><label>答案（要接唱的那句）</label><textarea data-k="ans" data-c="${ci}" data-s="${si}">${esc(s.ans)}</textarea></div></div>`).join('')}<div class="row" style="justify-content:start"><button class="plain" style="background:var(--stage);color:#fff3dc" data-addsong="${ci}">＋ 新增歌曲</button>${c.fin?'':`<button class="plain" style="background:var(--line);color:var(--ink)" data-delcat="${ci}">刪除這個類別</button>`}</div></div>`).join('')+`<div class="row" style="justify-content:start;margin-top:10px"><button class="plain" style="background:var(--gold);color:#3a0a12" id="bAddCat">＋ 新增類別</button></div>`;
+  $('bAddCat').onclick=()=>{const f=finIdx();st.cats.splice(f,0,{n:'新類別',s:[S('','')]});structChanged()};
 }
+function structChanged(){st.board=null;st.offer={};st.cur=null;st.pick=null;renderEdit();save()}
 function bind(){
   $('tPlay').onclick=()=>tab('play');$('tEdit').onclick=()=>{if(unlocked())tab('edit');else{$('lock').style.display='grid';$('lockP').value='';$('lockMsg').textContent='';$('lockP').focus()}};
   $('lockX').onclick=()=>{$('lock').style.display='none'};
   $('lockF').onsubmit=async e=>{e.preventDefault();const v=$('lockP').value.trim();let ok=false;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('jqjy:'+v));ok=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')===PWH}catch(err){}if(ok){try{sessionStorage.setItem('jqjy-unlock','1')}catch(err){}UNL=true;$('lock').style.display='none';tab('edit')}else{$('lockMsg').textContent='密碼不對，再試一次';$('lockP').select()}};
   let rArm=0;$('bRestart').onclick=()=>{if(!rArm){rArm=1;$('bRestart').textContent='再按一次確認重新開始';setTimeout(()=>{rArm=0;$('bRestart').textContent='重新開始'},4000);return}rArm=0;$('bRestart').textContent='重新開始';const c=st.cats;stopTick();st=fresh();st.cats=c;render()};
   $('vPlay').onclick=playToStop;
-  $('eds').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;const [ci,si]=b.dataset.pick.split('-').map(Number);openEp(ci,si);$('ebox').scrollIntoView({block:'start'})});
+  $('eds').addEventListener('click',e=>{const as=e.target.closest('[data-addsong]');if(as){st.cats[+as.dataset.addsong].s.push(S('',''));structChanged();return}const ds=e.target.closest('[data-delsong]');if(ds){if(ds.dataset.arm!=='1'){ds.dataset.arm='1';ds.textContent='再按一次確認刪除';return}const [ci,si]=ds.dataset.delsong.split('-').map(Number);if(st.cats[ci].s.length<=1){ds.textContent='至少要留一首';return}st.cats[ci].s.splice(si,1);structChanged();return}const dc=e.target.closest('[data-delcat]');if(dc){if(dc.dataset.arm!=='1'){dc.dataset.arm='1';dc.textContent='再按一次確認刪除類別';return}st.cats.splice(+dc.dataset.delcat,1);structChanged();return}const b=e.target.closest('[data-pick]');if(!b)return;const [ci,si]=b.dataset.pick.split('-').map(Number);openEp(ci,si);$('ebox').scrollIntoView({block:'start'})});
   $('eSt').onclick=()=>setT('st');$('eEn').onclick=()=>setT('en');
   $('eBack').onclick=()=>{if(epReady)ep.seekTo(Math.max(0,ep.getCurrentTime()-3),true)};
   $('eTap').onclick=tapStart;$('eNext').onclick=tapNext;
@@ -239,14 +250,16 @@ function bind(){
   $('eClose').onclick=()=>{tapOn=false;$('eNext').style.display='none';$('eTapLine').textContent='';if(epReady)ep.pauseVideo();$('ebox').style.display='none'};
   $('vPause').onclick=()=>{stopTick();if(ypReady)yp.pauseVideo()};
   $('vGo').onclick=()=>{armed=false;stopTick();if(ypReady)yp.playVideo();};
-  $('eds').addEventListener('input',e=>{const d=e.target.dataset;if(!d.k)return;const c=st.cats[+d.c];if(d.k==='n')c.n=e.target.value;else c.s[+d.s][d.k]=e.target.value;if(d.k==='yt')loadedId='';if(d.k==='ly'){const s=c.s[+d.s];if(s.lt&&s.lt.length!==lyLines(s).length)s.lt=[]}save()});
+  $('eds').addEventListener('change',e=>{const k=e.target.dataset.bl;if(!k)return;const [ci,si,li]=k.split('-').map(Number),s=st.cats[ci].s[si];s.bl=(s.bl||[]).filter(x=>x!==li);if(e.target.checked)s.bl.push(li);s.bl.sort((a,b)=>a-b);save();const sm=e.target.closest('details')?.querySelector('summary');if(sm)sm.textContent='選挖空的句子（已選 '+s.bl.length+' 句）'});
+  $('eds').addEventListener('input',e=>{if(e.target.dataset.bl)return;const d=e.target.dataset;if(!d.k)return;const c=st.cats[+d.c];if(d.k==='n')c.n=e.target.value;else c.s[+d.s][d.k]=e.target.value;if(d.k==='yt')loadedId='';if(d.k==='ly'){const s=c.s[+d.s];if(s.lt&&s.lt.length!==lyLines(s).length){s.lt=[];s.bl=[]}}save()});
   $('bExp').onclick=()=>{const io=$('io');io.style.display='block';io.value=JSON.stringify(st.cats);io.select();try{navigator.clipboard.writeText(io.value).then(()=>$('bExp').textContent='已複製',()=>{})}catch(e){}};
-  $('bImp').onclick=()=>{const io=$('io');if(io.style.display!=='block'||!io.value.trim()){io.style.display='block';io.value='';io.focus();return}try{const c=JSON.parse(io.value);if(Array.isArray(c)&&c.length===10){c.forEach(x=>x.s.forEach(s=>{for(const k of['lead','ans','yt','st','en'])s[k]=s[k]??''}));st.cats=c;loadedId='';renderEdit();save();$('bImp').textContent='已匯入'}else $('bImp').textContent='格式不對'}catch(e){$('bImp').textContent='格式不對'}};
-  let armed=0;$('bReset').onclick=()=>{if(!armed){armed=1;$('bReset').textContent='再按一次確認（會清空已填內容）';return}st.cats=JSON.parse(JSON.stringify(DEF));armed=0;$('bReset').textContent='還原預設歌單';renderEdit();save()};
+  $('bImp').onclick=()=>{const io=$('io');if(io.style.display!=='block'||!io.value.trim()){io.style.display='block';io.value='';io.focus();return}try{const c=JSON.parse(io.value);if(Array.isArray(c)&&c.length>=2&&c.every(x=>x&&Array.isArray(x.s))){c.forEach(x=>x.s.forEach(s=>{for(const k of['lead','ans','yt','st','en'])s[k]=s[k]??''}));st.cats=c;loadedId='';structChanged();$('bImp').textContent='已匯入'}else $('bImp').textContent='格式不對'}catch(e){$('bImp').textContent='格式不對'}};
+  let armed=0;$('bReset').onclick=()=>{if(!armed){armed=1;$('bReset').textContent='再按一次確認（會清空已填內容）';return}st.cats=JSON.parse(JSON.stringify(DEF));st.cats[st.cats.length-1].fin=true;armed=0;$('bReset').textContent='還原預設歌單';structChanged()};
 }
 function tab(t){st.tab=t;$('play').style.display=t==='play'?'block':'none';$('edit').style.display=t==='edit'?'block':'none';$('tPlay').classList.toggle('on',t==='play');$('tEdit').classList.toggle('on',t==='edit');if(t==='play')render();else{stopTick();if(ypReady)try{yp.pauseVideo()}catch(e){};renderEdit();save()}}
 try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!st||!st.cats)st=fresh();
+if(!st.cats.some(c=>c.fin))st.cats[Math.min(9,st.cats.length-1)].fin=true;
 if(st.cats[9]&&['三十萬大驚喜','一千元大驚喜','百萬大驚喜'].includes(st.cats[9].n))st.cats[9].n='十萬大驚喜';
 st.cats.forEach((c,ci)=>c.s.forEach((s,si)=>{const d=DEF[ci]?.s[si];if(d&&s.t===d.t&&REPL[s.ans]&&s.ans!==d.ans){s.lead=d.lead;s.ans=d.ans;s.st='';s.en=''}if(d&&s.t===d.t)for(const k of['lead','ans','yt'])if(!s[k]&&d[k])s[k]=d[k]}));
 bind();tab(st.tab==='edit'&&!unlocked()?'play':(st.tab||'play'));
