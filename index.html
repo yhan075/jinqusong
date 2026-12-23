@@ -146,9 +146,9 @@ function openEp(ci,si){const s=st.cats[ci].s[si],id=vidId(s.yt);if(!id){alertE('
 const alertE=t=>{$('ebox').style.display='block';$('estat').textContent=t};
 const fmt1=n=>Math.floor(n/60)+':'+(n%60).toFixed(1).padStart(4,'0');
 function setT(k){if(!epReady||!epSong)return;let n=ep.getCurrentTime();if(k==='en')n=Math.max(0,n-0.3);const v=fmt1(n);st.cats[epSong.ci].s[epSong.si][k]=v;const inp=document.querySelector(`[data-k="${k}"][data-c="${epSong.ci}"][data-s="${epSong.si}"]`);if(inp)inp.value=v;save();$('estat').textContent=(k==='st'?'開始時間':'停止時間')+'設成 '+v+(k==='en'?'（已自動提早 0.3 秒）':'')}
-let yp=null,ypReady=false,loadedId='',stopAt=null,tick=null,apiAsked=false;
+let yp=null,ypReady=false,loadedId='',tick=null,apiAsked=false,armed=true;
 function loadApi(){if(apiAsked)return;apiAsked=true;const t=document.createElement('script');t.src='https://www.youtube.com/iframe_api';document.head.appendChild(t)}
-window.onYouTubeIframeAPIReady=()=>{if(epPending)makeEp();yp=new YT.Player('ytp',{playerVars:{playsinline:1,rel:0,modestbranding:1},events:{onReady:()=>{ypReady=true;syncVideo()},onError:e=>{vstat('這支影片不能在別的網站播放（錯誤 '+e.data+'）。換一支影片的連結，或按下方按鈕去 YouTube 播。')}}})};
+window.onYouTubeIframeAPIReady=()=>{if(epPending)makeEp();yp=new YT.Player('ytp',{playerVars:{playsinline:1,rel:0,modestbranding:1},events:{onReady:()=>{ypReady=true;watch();syncVideo()},onError:e=>{vstat('這支影片不能在別的網站播放（錯誤 '+e.data+'）。換一支影片的連結，或按下方按鈕去 YouTube 播。')}}})};
 const vstat=t=>{$('vstat').innerHTML=t};
 function curSong(){return st.cur?st.cats[st.cur.c].s[st.cur.s]:null}
 function syncVideo(){
@@ -156,17 +156,18 @@ function syncVideo(){
   if(!s||!id){$('vidbox').style.display='none';stopTick();if(ypReady&&yp.pauseVideo)try{yp.pauseVideo()}catch(e){};return}
   $('vidbox').style.display='block';loadApi();
   if(!ypReady){vstat('影片載入中…');return}
-  if(loadedId!==id){loadedId=id;yp.cueVideoById({videoId:id,startSeconds:startOf(s)});}
+  if(loadedId!==id){loadedId=id;armed=true;yp.cueVideoById({videoId:id,startSeconds:startOf(s)});}
   const en=secs(s.en);vstat(en!=null?'會播到 '+fmt(en)+' 自動暫停':'這首沒設定停止時間，請自己按暫停');
 }
 const startOf=s=>{const v=secs(s.st);return v!=null?v:linkT(s.yt)};
 const fmt=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
-function stopTick(){if(tick){clearInterval(tick);tick=null}stopAt=null;const w=$('warn');if(w)w.style.display='none'}
+function stopTick(){const w=$('warn');if(w)w.style.display='none'}
+function watch(){if(tick)return;tick=setInterval(()=>{try{const s=curSong(),w=$('warn');if(!s||!ypReady||!vidId(s.yt)){w.style.display='none';return}const en=secs(s.en);if(en==null){w.style.display='none';return}const t=yp.getCurrentTime(),playing=yp.getPlayerState()===1;if(t<en-0.6)armed=true;else if(t>en+1.5)armed=false;w.style.display=(playing&&armed&&en-t<=3&&en-t>0)?'block':'none';if(playing&&armed&&t>=en){yp.pauseVideo();armed=false;w.style.display='none';vstat('停在這裡，請挑戰者接唱！')}}catch(e){}},150)}
 function playToStop(){
   const s=curSong();if(!s||!ypReady)return;
-  stopTick();const en=secs(s.en);
+  armed=true;const en=secs(s.en);
   yp.seekTo(startOf(s),true);yp.playVideo();
-  if(en!=null){stopAt=en;tick=setInterval(()=>{try{const t=yp.getCurrentTime();$('warn').style.display=(stopAt-t<=3&&stopAt-t>0)?'block':'none';if(t>=stopAt){yp.pauseVideo();stopTick();vstat('停在這裡，請挑戰者接唱！')}}catch(e){}},150)}
+  vstat(en!=null?'會播到 '+fmt(en)+' 自動暫停':'這首沒設定停止時間，請自己按暫停');
 }
 
 /* ---------- game ---------- */
@@ -222,7 +223,7 @@ function bind(){
   $('eBack').onclick=()=>{if(epReady)ep.seekTo(Math.max(0,ep.getCurrentTime()-3),true)};
   $('eClose').onclick=()=>{if(epReady)ep.pauseVideo();$('ebox').style.display='none'};
   $('vPause').onclick=()=>{stopTick();if(ypReady)yp.pauseVideo()};
-  $('vGo').onclick=()=>{stopTick();if(ypReady)yp.playVideo();vstat('繼續播放中')};
+  $('vGo').onclick=()=>{armed=false;stopTick();if(ypReady)yp.playVideo();vstat('繼續播完中，不會自動暫停。拉回停點前面會重新啟動自動暫停')};
   $('eds').addEventListener('input',e=>{const d=e.target.dataset;if(!d.k)return;const c=st.cats[+d.c];if(d.k==='n')c.n=e.target.value;else c.s[+d.s][d.k]=e.target.value;if(d.k==='yt')loadedId='';save()});
   $('bExp').onclick=()=>{const io=$('io');io.style.display='block';io.value=JSON.stringify(st.cats);io.select();try{navigator.clipboard.writeText(io.value).then(()=>$('bExp').textContent='已複製',()=>{})}catch(e){}};
   $('bImp').onclick=()=>{const io=$('io');if(io.style.display!=='block'||!io.value.trim()){io.style.display='block';io.value='';io.focus();return}try{const c=JSON.parse(io.value);if(Array.isArray(c)&&c.length===10){c.forEach(x=>x.s.forEach(s=>{for(const k of['lead','ans','yt','st','en'])s[k]=s[k]??''}));st.cats=c;loadedId='';renderEdit();save();$('bImp').textContent='已匯入'}else $('bImp').textContent='格式不對'}catch(e){$('bImp').textContent='格式不對'}};
