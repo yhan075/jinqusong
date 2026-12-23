@@ -58,7 +58,7 @@ h2{font-size:22px;margin:0 0 12px}
 #warn2{min-height:44px;margin:6px 0;display:flex;align-items:center;justify-content:center}
 #warn2 span{font-weight:900}
 #warn2 .w{color:#ffd166;font-size:clamp(16px,2.6vw,20px);animation:blink .6s steps(2,start) infinite}
-#warn2 .s{background:var(--gold);color:#3a0a12;padding:4px 22px;border-radius:10px;font-size:clamp(22px,4vw,30px)}
+#warn2 .s{background:var(--gold);color:#3a0a12;padding:2px 16px;border-radius:8px;font-size:clamp(16px,2.6vw,20px)}
 #warn.sing{animation:none;background:var(--gold);color:#3a0a12}
 #vidwrap iframe,#ytp{width:100%;height:100%;border:0;display:block}
 #lyr{display:none;max-width:560px;margin:10px auto 0;min-height:64px;text-align:center}
@@ -191,7 +191,7 @@ function tapShow(){const s=epSong&&st.cats[epSong.ci].s[epSong.si],L=s?lyLines(s
 function tapStart(from){if(!epReady||!epSong)return;const s=st.cats[epSong.ci].s[epSong.si],L=lyLines(s);if(!L.length){$('estat').textContent='先在下方「完整歌詞」貼上這首的歌詞（一行一句）';return}if(!Array.isArray(s.lt)||s.lt.length!==L.length)s.lt=L.map(()=>null);from=typeof from==='number'?from:0;let pre=null;for(let k=from-1;k>=0;k--)if(s.lt[k]!=null){pre=s.lt[k];break}tapOn=true;tapIdx=from;$('eNext').style.display='';$('eStop').style.display='';ep.seekTo(Math.max(0,pre!=null?pre-1:(s.lt[from]!=null?s.lt[from]-4:0)),true);ep.playVideo();$('estat').textContent='從第 '+(from+1)+' 行開始打點：每一句開口時按空白鍵或「下一句」，打夠了按「結束打點」';tapShow()}
 function tapNext(){if(!tapOn||!epReady)return;const s=st.cats[epSong.ci].s[epSong.si],L=lyLines(s);s.lt[tapIdx]=Math.round(ep.getCurrentTime()*10)/10;tapIdx++;save();if(tapIdx>=L.length){tapEnd();return}tapShow()}
 function tapEnd(){if(!tapOn)return;tapOn=false;$('eNext').style.display='none';$('eStop').style.display='none';$('eTapLine').textContent='';if(epReady)ep.pauseVideo();const s=st.cats[epSong.ci].s[epSong.si];const n=(s.lt||[]).filter(x=>x!=null).length;$('estat').textContent='已打點 '+n+' / '+lyLines(s).length+' 句';save();renderEdit()}
-function watch(){if(tick)return;tick=setInterval(()=>{try{const s=curSong();const Q=curQ();if(s&&ypReady&&vidId(s.yt))showLyrics(s,yp.getCurrentTime(),secs(Q.en));else showLyrics(null);if(!s||!ypReady||!vidId(s.yt)){singOn=false;setWarn('');return}const en=secs(Q.en);if(en==null){singOn=false;setWarn('');return}const t=yp.getCurrentTime(),playing=yp.getPlayerState()===1;if(playing)singOn=false;if(t<en-0.6)armed=true;else if(t>en+1.5)armed=false;if(playing&&armed&&t>=en){yp.pauseVideo();armed=false;singOn=true;if(st.cur&&!st.reached){st.reached=true;save();const sb=$('starsBox');if(sb)sb.style.display=''}}if(singOn)setWarn('sing');else if(playing&&armed&&en-t<=3&&en-t>0)setWarn('warn');else setWarn('')}catch(e){}},150)}
+function watch(){if(tick)return;tick=setInterval(()=>{try{const s=curSong();const Q=curQ();if(s&&ypReady&&vidId(s.yt))showLyrics(s,yp.getCurrentTime(),secs(Q.en));else showLyrics(null);if(!s||!ypReady||!vidId(s.yt)){singOn=false;setWarn('');return}const en=secs(Q.en);if(en==null){singOn=false;setWarn('');return}const t=yp.getCurrentTime(),playing=yp.getPlayerState()===1;if(playing)singOn=false;if(t<en-0.6)armed=true;else if(t>en+1.5)armed=false;if(playing&&armed&&t>=en){yp.pauseVideo();armed=false;singOn=true;if(st.cur&&!st.reached){st.reached=true;save();const sb=$('starsBox');if(sb)sb.style.display=''}}if(st.showAll)singOn=false;if(singOn)setWarn('sing');else if(playing&&armed&&en-t<=3&&en-t>0)setWarn('warn');else setWarn('')}catch(e){}},150)}
 function playToStop(){
   const s=curSong();if(!s||!ypReady)return;
   armed=true;const en=secs(curQ().en);
@@ -218,7 +218,7 @@ function render(){
     <div class="life"><button id="lh" ${st.used.hint||!a.length?'disabled':''}>一字提示</button><button id="ls" ${st.used.swap?'disabled':''}>換一首歌</button><button id="lc" ${st.used.call?'disabled':''}>${st.used.call?'已問過現場':'現場求救'}</button><span id="lmsg" style="align-self:center;font-weight:700;color:#e2483d"></span></div>`;
     $('yes').onclick=()=>{st.total=LAD[st.q];st.done.push(st.cur.c);st.cur=null;st.rev=[];st.showAll=false;st.ban=null;if(st.q===FIN)st.over='win';else st.q++;render()};
     $('no').onclick=()=>{st.total=st.q?Math.floor(LAD[st.q-1]/2):0;st.over='lose';render()};
-    $('show').onclick=()=>{st.showAll=!st.showAll;render()};
+    $('show').onclick=()=>{st.showAll=!st.showAll;if(st.showAll){singOn=false;setWarn('')}render()};
     const blocked=()=>{if(st.lifeQ===st.q){$('lmsg').textContent='這題已經用過求救囉！';return true}return false};
     $('lh').onclick=()=>{if(blocked())return;const left=a.map((ch,i)=>i).filter(i=>isCh(a[i])&&!st.rev.includes(i));if(left.length){st.rev.push(left[Math.floor(Math.random()*left.length)]);st.used.hint=1;st.lifeQ=st.q;render()}};
     $('ls').onclick=()=>{if(blocked())return;st.lifeQ=st.q;if(c.fin){const o=c.s.map((_,i)=>i).filter(i=>i!==st.cur.s);st.used.swap=1;if(o.length)setCur(st.cur.c,o[Math.floor(Math.random()*o.length)]);render();return}st.used.swap=1;st.ban=st.cur.s;st.pick=st.cur.c;st.cur=null;st.rev=[];st.showAll=false;render()};
