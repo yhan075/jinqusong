@@ -67,7 +67,7 @@ h2{font-size:22px;margin:0 0 12px}
 #lyP{color:#f3d6c2;opacity:.6;font-size:16px;min-height:22px}
 #lyC{color:#fff3dc;font-weight:900;font-size:clamp(20px,3.6vw,28px);min-height:34px}
 .tapline{font-weight:900;font-size:20px;margin-top:6px;min-height:28px}
-#vstat{font-size:14px;color:#f3d6c2;margin-top:8px;min-height:22px}
+#vstat{font-size:12px;color:#f3d6c2;opacity:.3;text-align:right;margin-top:6px;min-height:18px}
 .yt{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:10px;background:#ffffff26;color:#fff3dc;font-weight:700;text-decoration:none}
 #edit{display:none}
 #ebox{display:none;position:sticky;top:0;z-index:5;background:var(--stage);color:#fff3dc;border-radius:16px;padding:12px;margin-bottom:12px;text-align:center}
@@ -89,7 +89,7 @@ label{font-size:13px;color:var(--mut)}
 </head>
 <body>
 <header><div class="in">
-<div><h1>KTV 大歌星</h1><p>記得下一句是什麼🦦</p></div>
+<div><h1>KTV 大歌星</h1><p>還記得下一句是什麼嗎？</p></div>
 <div class="tabs"><button id="tPlay" class="on">開始遊戲</button><button id="tEdit">編輯題庫</button></div>
 </div></header>
 
@@ -159,7 +159,7 @@ function syncVideo(){
   $('vidbox').style.display='block';loadApi();
   if(!ypReady){vstat('影片載入中…');return}
   const Q=curQ(),key=id+'|'+(st.cur.b??-1);if(loadedId!==key){loadedId=key;armed=true;singOn=false;yp.cueVideoById({videoId:id,startSeconds:startOf(s)});}
-  const en=secs(Q.en);vstat(en!=null?'播到 '+fmt(en)+' 暫停':'這首沒設定停止時間，請自己按暫停');
+  const en=secs(Q.en);vstat(en!=null?'⏱ '+fmt(en):'');
 }
 const startOf=s=>{const v=secs(s.st);return v!=null?v:(linkT(s.yt)||0)};
 const fmt=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
@@ -192,7 +192,7 @@ function playToStop(){
   const s=curSong();if(!s||!ypReady)return;
   armed=true;const en=secs(curQ().en);
   goSeek(startOf(s));
-  vstat(en!=null?'播到 '+fmt(en)+' 暫停':'這首沒設定停止時間，請自己按暫停');
+  vstat(en!=null?'⏱ '+fmt(en):'');
 }
 
 /* ---------- game ---------- */
@@ -229,7 +229,7 @@ function render(){
     syncVideo();return;
   }
   const lastOpen=st.q===FIN;
-  ensureBoard();p.innerHTML=`<div class="panel"><h2>選一個類別</h2><div class="cats">${st.board.map(i=>{const c=st.cats[i],fin=!!c.fin,dn=st.done.includes(i),dis=dn||(fin&&!lastOpen)||(!fin&&lastOpen);return `<button class="cat ${dn?'done':''} ${fin?'final':''}" data-c="${i}" ${dis?'disabled':''}>${esc(c.n)}${fin?(lastOpen?'<br><small>隨機抽一首</small>':'<br><small>第十題才開放</small>'):''}</button>`}).join('')}</div></div>`;
+  ensureBoard();p.innerHTML=`<div class="panel"><h2>選一個類別</h2><div class="cats">${st.board.map(i=>{const c=st.cats[i],fin=!!c.fin,dn=st.done.includes(i),dis=dn||(fin&&!lastOpen)||(!fin&&lastOpen);return `<button class="cat ${dn?'done':''} ${fin?'final':''}" data-c="${i}" ${dis?'disabled':''}>${esc(c.n)}${fin?'':''}</button>`}).join('')}</div></div>`;
   p.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const ci=+b.dataset.c;if(st.cats[ci].fin){setCur(ci,Math.floor(Math.random()*st.cats[ci].s.length));render();return}st.pick=ci;st.ban=null;render()});
   syncVideo();
 }
@@ -267,7 +267,8 @@ function tab(t){st.tab=t;$('play').style.display=t==='play'?'block':'none';$('ed
 try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!st||!st.cats)st=fresh();
 if(!st.cats.some(c=>c.fin))st.cats[Math.min(9,st.cats.length-1)].fin=true;
-if(st.cats[9]&&['三十萬大驚喜','一千元大驚喜','百萬大驚喜'].includes(st.cats[9].n))st.cats[9].n='十萬大驚喜';
+if(st.cats[9]&&['三十萬大驚喜','一千元大驚喜','百萬大驚喜'].includes(st.cats[9].n))st.cats[9].n='最終魔王關';
+st.cats.forEach(c=>{if(c.fin&&['魔王大驚喜','十萬大驚喜','三十萬大驚喜','一千元大驚喜','百萬大驚喜'].includes(c.n))c.n='最終魔王關'});
 st.cats.forEach((c,ci)=>c.s.forEach((s,si)=>{const d=DEF[ci]?.s[si];if(d&&s.t===d.t&&REPL[s.ans]&&s.ans!==d.ans){s.lead=d.lead;s.ans=d.ans;s.st='';s.en=''}if(d&&s.t===d.t){if(!s.yt&&d.yt)s.yt=d.yt;if(d.alts&&!s.alts)s.alts=d.alts}}));
 st.cats.forEach(c=>c.s.forEach(s=>{if(s.ans&&secs(s.en)==null&&blanksOf(s).length){s.lead='';s.ans=''}}));
 st.cats.forEach(c=>c.s.forEach(s=>{if(s.ly)syncFirst(s)}));save();
